@@ -1,5 +1,17 @@
 # Lab10Web - Praktikum 10: PHP OOP dan Framework Modular
 
+Praktikum 10 Pemrograman Web: class & object, class library (`Form`, `Database`), serta
+kerangka aplikasi modular dengan front controller, routing whitelist, template, dan URL rewrite.
+Aplikasi CRUD dari **Lab9Web** (PDO + routing `?page=`) diintegrasikan ke struktur OOP + modular ini.
+
+| Keterangan      | Data                          |
+| --------------- | ----------------------------- |
+| **Nama**        | Noel Marihot Tampubolon       |
+| **Kelas**       | I251D                         |
+| **NIM**         | 312510419                     |
+| **Mata Kuliah** | Pemrograman Web               |
+| **Dosen**       | Agung Nugroho, S.Kom., M.Kom. |
+
 ## Deskripsi Project
 Kumpulan latihan PHP OOP: class dan object, class library Form, class Database (MySQLi + prepared statement),
 serta aplikasi CRUD modular dengan front controller, routing whitelist, template bersama, dan URL rewrite.
@@ -54,15 +66,28 @@ lab10_php_oop/
 Jika `.htaccess` belum berfungsi, ubah `const USE_REWRITE = true;` menjadi `false` di `index.php`;
 URL menjadi `.../index.php/user/index`.
 
-## Langkah Pengujian
-1. Buka `/Lab10Web/lab10_php_oop/` : daftar pengguna tampil.
-2. Tambah pengguna (coba email salah, email duplikat, dan nama dengan tanda kutip seperti `O'Connor`).
-3. Ubah pengguna, lalu hapus pengguna (muncul konfirmasi).
-4. Buka `/Lab10Web/lab10_php_oop/admin/rahasia` : harus tampil 404.
-5. Buka `/Lab10Web/lab10_php_oop/user/hapus` lewat URL (GET) : data tidak terhapus.
+## Penjelasan: Mengapa Input Tidak Boleh Langsung Digabung ke SQL
+
+Jika nilai input digabung ke string SQL, pengguna bisa menyisipkan potongan SQL (SQL injection),
+misalnya `' OR 1=1 --` atau `'; DROP TABLE users; --`. Dengan prepared statement, struktur query dikirim
+terpisah dari datanya sehingga nilai selalu diperlakukan sebagai data. Nama tabel/kolom tidak bisa
+di-bind, jadi `Database` memvalidasinya dengan regex dan `get()` hanya menerima urutan `kolom [ASC|DESC]`.
+
+## Perubahan dari Lab9Web
+
+- Routing `index.php?page=user/list` diganti PATH_INFO + `.htaccess`: `/user/index`.
+- Akses database dari PDO diganti class `Database` (MySQLi, prepared statement).
+- Form HTML manual diganti class `Form` (token CSRF lewat `addHidden`).
+- `views/` menjadi `template/` (+ sidebar), `modules/` menjadi `module/`, `config/database.php` menjadi `config.php`.
+- Nama route CRUD: `list/add/edit/delete` menjadi `index/tambah/ubah/hapus`.
+- Login memakai `password_verify` terhadap hash, ditambah CSRF dan `session_regenerate_id`.
 
 ## Kendala dan Solusi
-(Isi dengan kendala Anda sendiri.)
 
-## Screenshot
-Class Mobil, class Form, penggunaan Form, koneksi Database, struktur direktori, template, routing, dan hasil pengujian CRUD.
+| Kendala                                                                              | Solusi                                                                                               |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Router Lab9 memakai query string `?page=`, sedangkan Praktikum 10 memakai path URL   | Memakai PATH_INFO dan aturan `RewriteRule ^(.*)$ index.php/$1` di `.htaccess`                        |
+| `Cannot modify header information` saat `redirect` dipanggil setelah template dimuat | `ob_start()` di `index.php` dan fungsi `redirect()` yang membersihkan buffer sebelum mengirim header |
+| Email duplikat menyebabkan error database (kolom `UNIQUE`)                           | Menangkap `mysqli_sql_exception` kode 1062 dan menampilkan pesan pada field email                    |
+| URL/CSS rusak jika nama folder berbeda                                               | `BASE_URL` dihitung otomatis dari `SCRIPT_NAME`; `RewriteBase` disesuaikan dengan lokasi folder 04   |
+| Password admin tertulis polos di kode Lab9                                           | Disimpan sebagai hash di `config.php`, diverifikasi dengan `password_verify`                         |
